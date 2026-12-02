@@ -343,7 +343,7 @@
 
 <button id="menuBtn" onclick="toggleCharMenu()">☰</button>
 <button id="gearBtn" onclick="toggleSettings()">⚙️</button>
-<button id="songBtn" onclick="toggleSong()" style="display:none">🎵</button>
+<button id="songBtn" onclick="toggleSong()">🎵</button>
 
 <div id="charMenu">
   <div id="charMenuHeader">
@@ -354,6 +354,8 @@
 </div>
 
 <div id="settings">
+  <label>Groq API Key</label>
+  <input id="apiKey" type="password" placeholder="gsk_xxxxxxxx">
   <label>System Prompt (kepribadian AI)</label>
   <textarea id="systemPrompt"></textarea>
   <button onclick="saveSettings()">Simpan</button>
@@ -419,7 +421,7 @@ ATURAN PEMILIHAN TAG: default-nya [normal] untuk obrolan biasa. [senyum] cuma se
 // Tambah karakter baru di sini kapan pun perlu — copy format objek ini.
 // spriteNames = daftar pola nama file yang dicoba berurutan ({e} = nama ekspresi)
 const CHARACTERS = [
-  { id: 'lina', name: 'Lina', spriteFolder: '', spriteNames: ['{e}.jpg', '{e}.JPG', '{e}.jpeg'], spriteDrop: 3.5, prompt: LINA_PROMPT,
+  { id: 'lina', name: 'Lina', spriteFolder: 'anime', spriteNames: ['{e}.jpg', '{e}.JPG', '{e}.jpeg'], spriteDrop: 3.5, prompt: LINA_PROMPT,
     song: 'lina.mp3', songTitle: '🎵 Lagu dari Lina',
     birthday: {
       greeting: "Selamat ulang tahun! 🎉 Jangan ge-er ya, aku cuma kebetulan inget.",
@@ -427,7 +429,7 @@ const CHARACTERS = [
       songLine: "Santai aja, denger lagu dulu yuk 🎵",
       songExpr: 'senyum'
     } },
-  { id: 'nesa', name: 'Nesa', spriteFolder: '', spriteNames: ['{e}1.png', '{e}1.PNG', '{e}.png', '{e}.PNG'], spriteDrop: 7, prompt: NESA_PROMPT,
+  { id: 'nesa', name: 'Nesa', spriteFolder: 'anime', spriteNames: ['{e}1.png', '{e}1.PNG', '{e}.png', '{e}.PNG'], spriteDrop: 7, prompt: NESA_PROMPT,
     song: 'nesa.mp3', songTitle: '🎵 Lagu dari Nesa',
     birthday: {
       greeting: "Selamat ulang tahun. Semoga harimu menyenangkan.",
@@ -439,7 +441,7 @@ const CHARACTERS = [
 
 // Muat sprite sambil mencoba beberapa kemungkinan nama file sampai ada yang ketemu
 function loadSpriteInto(img, char, expr) {
-  const urls = char.spriteNames.map(p => (char.spriteFolder ? char.spriteFolder + '/' : '') + p.replace('{e}', expr));
+  const urls = char.spriteNames.map(p => char.spriteFolder + '/' + p.replace('{e}', expr));
   let i = 0;
   img.onload = (img.id === 'sprite') ? onSpriteLoaded : null;
   img.onerror = () => {
@@ -470,8 +472,7 @@ function storageKey(base) {
   return base + '_' + currentCharId;
 }
 
-// Tempel API key Groq-mu di antara tanda kutip di bawah ini
-const apiKey = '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';
+let apiKey = localStorage.getItem('ai_karakter_key') || '';
 let systemPrompt = localStorage.getItem(storageKey('ai_karakter_prompt')) || currentChar.prompt;
 let history = JSON.parse(localStorage.getItem(storageKey('ai_karakter_history')) || '[]');
 let lastAiReply = localStorage.getItem(storageKey('ai_karakter_last_reply')) || '';
@@ -479,6 +480,7 @@ let lastAiReply = localStorage.getItem(storageKey('ai_karakter_last_reply')) || 
 let shownExpr = 'normal';
 let shownCharId = currentCharId;
 
+document.getElementById('apiKey').value = apiKey;
 document.getElementById('systemPrompt').value = systemPrompt;
 applySpriteDrop();
 loadSpriteInto(document.getElementById('sprite'), currentChar, 'normal');
@@ -659,7 +661,10 @@ function toggleSettings() {
 }
 
 function saveSettings() {
+  apiKey = document.getElementById('apiKey').value.replace(/[^\x20-\x7E]/g, '').trim();
+  document.getElementById('apiKey').value = apiKey;
   systemPrompt = document.getElementById('systemPrompt').value.trim() || currentChar.prompt;
+  localStorage.setItem('ai_karakter_key', apiKey);
   localStorage.setItem(storageKey('ai_karakter_prompt'), systemPrompt);
   toggleSettings();
 }
@@ -725,6 +730,12 @@ async function sendMessage() {
     input.value = '';
     return;
   }
+  if (!apiKey) {
+    alert('Isi dulu Groq API Key-nya di pengaturan (ikon gerigi) ya!');
+    toggleSettings();
+    return;
+  }
+
   if (isSending) return;
   setSending(true);
 
@@ -964,7 +975,7 @@ function applyTimeBackground() {
     file = 'malam.jpg';
   }
 
-  sky.style.backgroundImage = "url('" + encodeURI(file) + "')";
+  sky.style.backgroundImage = "url('" + encodeURI('kamar anime/' + file) + "')";
 }
 applyTimeBackground();
 setInterval(applyTimeBackground, 10 * 60 * 1000);
